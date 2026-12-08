@@ -10,7 +10,7 @@
 | 网易云音乐 | 去广告版 `NeteaseMusicAdBlock.plugin` | 只去广告和推广位，保留云贝、动态等功能 | `https://raw.githubusercontent.com/alij23333/loon-plugins/main/NeteaseMusicAdBlock.plugin` |
 | 知乎 | `ZhihuAdBlock.plugin` | 去广告并精简界面 | `https://raw.githubusercontent.com/alij23333/loon-plugins/main/ZhihuAdBlock.plugin` |
 | 随手记 | `SuishoujiAdBlock.plugin` | 去广告和首页推广 | `https://raw.githubusercontent.com/alij23333/loon-plugins/main/SuishoujiAdBlock.plugin` |
-| 哔哩哔哩 | `BilibiliAdBlock.plugin` | 去广告、课堂和竖屏视频 | `https://raw.githubusercontent.com/alij23333/loon-plugins/main/BilibiliAdBlock.plugin` |
+| 哔哩哔哩 | `BilibiliAdBlock.plugin` | 去广告（含播放页 protobuf）、课堂、竖屏视频和播放页推荐 | `https://raw.githubusercontent.com/alij23333/loon-plugins/main/BilibiliAdBlock.plugin` |
 | 闲鱼 | `XianyuAdBlock.plugin` | 去开屏和首页广告 | `https://raw.githubusercontent.com/alij23333/loon-plugins/main/XianyuAdBlock.plugin` |
 | 米家 | `MijiaAdBlock.plugin` | 去开屏和商城 | `https://raw.githubusercontent.com/alij23333/loon-plugins/main/MijiaAdBlock.plugin` |
 
@@ -64,18 +64,18 @@
 
 ## 哔哩哔哩
 
-基于哔哩哔哩 9.15.0（2026-10-19）抓包。
+去广告部分基于 [kokoryh/Sparkle](https://github.com/kokoryh/Sparkle) 的「哔哩哔哩增强」（GPL-3.0），protobuf 脚本直接引用上游，随上游更新；在此基础上叠加本仓库原有的功能。接口已对照 9.22.0 安装包核验。
 
 拦截内容：
-- 首页推荐：删除会员购商品、小游戏、广告视频、动图广告、顶部轮播横幅、课堂课程和竖屏视频，保留普通视频、直播、图文和番剧
-- 竖屏流（`/x/v2/feed/index/story`）置空，竖屏模式里划不出下一条
-- 开屏广告、青少年模式弹窗、播放页开通会员横幅（沿用 FFDNS 的写法；播放页横幅的正则已适配新版不带 `?` 的请求）
-- 播放页简介下方的广告：来自 gRPC 接口 `View/AIRelateAsync`，它同时下发相关推荐列表，纯本地规则无法只删广告，所以整体置空，**相关推荐会一起消失**（视频、简介、评论不受影响）
-- 视频暂停时弹出的广告面板（广告视频卡、「UP主推荐」商单链接）：来自 gRPC 接口 `View/PlayPause`，整体置空
+- 上游：开屏、首页/直播/搜索/动态里的广告，**播放器下方的广告卡**（解 gRPC protobuf 处理），暂停广告面板、播放结束页、青少年模式弹窗、会员推广、置顶评论广告，以及空降助手、CDN 优化等可选功能（在 Loon 插件参数里开关）
+- 本仓库叠加：首页推荐删除课堂课程和竖屏视频；竖屏流（`/x/v2/feed/index/story`）整条拦掉；播放页相关推荐（`View/AIRelateAsync`、`View/RelatesFeed`）整体置空；新增 `receive-activity` 活动横幅
+- 强制 `bilibili.com`、`biliapi.net`、`biliapi.com` 不走 QUIC：9.22.0 的播放页 gRPC 走 `grpc.biliapi.net`，以前只挡了 `bilibili.com`，导致 gRPC 规则在新版里静默失效
 
 注意：
-- 竖屏视频是直接删除，不是改成普通播放页打开。把竖屏卡片原样改成普通视频链接时，点开会闪退（链接里的竖屏预加载参数导致），所以没有采用那种改写。
-- 交互式弹幕、链接跟踪参数等需要改 gRPC 二进制数据，纯本地规则做不了，没有处理。
+- 不要和 kokoryh 的原插件同时启用，会重复处理。
+- 播放页推荐列表开头几条随播放页数据一起下发，上游脚本只删其中的广告，正常推荐可能还会剩几条。
+- 竖屏视频是直接删除，不是改成普通播放页打开（改写会闪退）。
+- 上游插件会把「我的」页显示改成大会员，本插件没有合并这一条。
 
 ## 闲鱼
 
